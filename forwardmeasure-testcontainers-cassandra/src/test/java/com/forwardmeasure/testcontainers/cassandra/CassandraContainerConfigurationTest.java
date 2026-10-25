@@ -113,6 +113,9 @@ class CassandraContainerConfigurationTest {
     assertThrows(NullPointerException.class, () -> DEFAULTS.withHeap(null, "100M"));
     // Unconstrained memory allows any heap; lower-case units are what the JVM accepts too.
     assertEquals("4g", DEFAULTS.withMemory(0, 0).withHeap("4g", "512m").maxHeapSize());
+    // K units must be converted before comparing the new-generation size with the full heap.
+    assertEquals("102400K", DEFAULTS.withHeap("512M", "102400K").heapNewSize());
+    assertThrows(IllegalArgumentException.class, () -> DEFAULTS.withHeap("512M", "524288K"));
   }
 
   @Test

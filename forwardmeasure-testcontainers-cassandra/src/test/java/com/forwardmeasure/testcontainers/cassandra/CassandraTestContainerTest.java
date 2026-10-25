@@ -101,7 +101,10 @@ class CassandraTestContainerTest {
 
   @Test
   void passwordAuthenticationAdmitsTheSuperuserAndEnforcesGrants() {
-    try (var cassandra = new CassandraTestContainer().withPasswordAuthentication().start()) {
+    // Reapplying the option before startup must preserve the real authentication policy.
+    var configured = new CassandraTestContainer().withPasswordAuthentication();
+    assertSame(configured, configured.withPasswordAuthentication());
+    try (var cassandra = configured.start()) {
       assertThrows(IllegalStateException.class, cassandra::withPasswordAuthentication);
       // Without credentials the cluster refuses the session.
       assertThrows(
@@ -182,5 +185,6 @@ class CassandraTestContainerTest {
     cassandra.close();
     assertThrows(IllegalStateException.class, cassandra::start);
     assertThrows(IllegalStateException.class, cassandra::localDatacenter);
+    assertThrows(IllegalStateException.class, cassandra::withPasswordAuthentication);
   }
 }

@@ -18,13 +18,20 @@ package com.forwardmeasure.testcontainers.postgresql;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
@@ -32,12 +39,19 @@ import org.testcontainers.containers.Network;
 class PostgreSqlFixtureContractTest {
   @Test
   void realDatabaseSupportsIdempotentSchemaCreationAndRejectsSqlInjection() throws Exception {
+    // Startup options must reach PostgreSQL itself, not merely the container command metadata.
     var postgres = new PostgreSqlTestContainer();
+    assertSame(
+        postgres,
+        postgres.withServerParameters(Map.of("max_connections", "23", "shared_buffers", "32MB")));
     try (postgres) {
       assertFalse(postgres.isRunning());
       assertThrows(IllegalStateException.class, postgres::hostJdbcUrl);
       postgres.start();
       assertSame(postgres, postgres.start());
+      assertThrows(
+          IllegalStateException.class,
+          () -> postgres.withServerParameters(Map.of("max_connections", "24")));
       assertTrue(postgres.isRunning());
       assertTrue(postgres.mappedPort() > 0);
       assertFalse(postgres.host().isBlank());
@@ -47,8 +61,24 @@ class PostgreSqlFixtureContractTest {
       assertThrows(
           IllegalArgumentException.class, () -> postgres.createSchema("x; DROP SCHEMA public"));
       assertThrows(IllegalArgumentException.class, () -> postgres.createSchema("x".repeat(64)));
+      // PostgreSQL reserves the pg_ prefix; SQL failures must retain their cause and schema name.
+      var schemaFailure =
+          assertThrows(
+              IllegalStateException.class, () -> postgres.createSchema("pg_fixture_reserved"));
+      assertEquals(
+          "Failed to create PostgreSQL test schema pg_fixture_reserved",
+          schemaFailure.getMessage());
+      assertInstanceOf(java.sql.SQLException.class, schemaFailure.getCause());
       try (var connection = postgres.dataSource().getConnection();
           var statement = connection.createStatement()) {
+        try (var rows = statement.executeQuery("SHOW max_connections")) {
+          assertTrue(rows.next());
+          assertEquals("23", rows.getString(1));
+        }
+        try (var rows = statement.executeQuery("SHOW shared_buffers")) {
+          assertTrue(rows.next());
+          assertEquals("32MB", rows.getString(1));
+        }
         statement.execute("CREATE TABLE \"Contract_Schema\".records (id integer PRIMARY KEY)");
         statement.execute("INSERT INTO \"Contract_Schema\".records VALUES (7)");
         try (var rows =
@@ -67,6 +97,80 @@ class PostgreSqlFixtureContractTest {
     assertFalse(postgres.isRunning());
     assertThrows(IllegalStateException.class, postgres::start);
     assertThrows(IllegalStateException.class, postgres::dataSource);
+    assertThrows(
+        IllegalStateException.class,
+        () -> postgres.withServerParameters(Map.of("max_connections", "24")));
+  }
+
+  // Reject malformed command options before Docker; valid input must remain usable afterwards.
+  @ParameterizedTest
+  @MethodSource("invalidServerParameters")
+  void invalidServerParametersAreRejectedBeforeStartup(Map<String, String> parameters) {
+    try (var postgres = new PostgreSqlTestContainer()) {
+      var failure =
+          assertThrows(
+              IllegalArgumentException.class, () -> postgres.withServerParameters(parameters));
+      assertEquals("Invalid PostgreSQL startup setting", failure.getMessage());
+      assertFalse(postgres.isRunning());
+      assertSame(postgres, postgres.withServerParameters(Map.of()));
+      assertSame(postgres, postgres.withServerParameters(Map.of("max_connections", "23")));
+      assertThrows(NullPointerException.class, () -> postgres.withServerParameters(null));
+    }
+  }
+
+  private static Stream<Arguments> invalidServerParameters() {
+    var nullValue = new java.util.HashMap<String, String>();
+    nullValue.put("max_connections", null);
+    return Stream.of(
+            Map.of("max-connections", "23"),
+            Map.of("max_connections", ""),
+            Map.of("max_connections", " "),
+            Map.of("max_connections", "1".repeat(201)),
+            nullValue)
+        .map(Arguments::of);
+  }
+
+  // A real startup failure must release the owned container and make restart impossible.
+  @Test
+  void aRejectedPostgresqlSettingClosesTheFailedFixture() {
+    var postgres =
+        new PostgreSqlTestContainer().withServerParameters(Map.of("max_connections", "0"));
+    try (postgres) {
+      assertThrows(RuntimeException.class, postgres::start);
+      assertFalse(postgres.isRunning());
+      var failure = assertThrows(IllegalStateException.class, postgres::start);
+      assertEquals("PostgreSQL test container has been closed", failure.getMessage());
+      assertThrows(IllegalStateException.class, postgres::hostJdbcUrl);
+    }
+    assertFalse(postgres.isRunning());
+  }
+
+  // Resource limits must reach Docker, including a memory cap without an explicit swap cap.
+  @ParameterizedTest
+  @CsvSource({"536870912, 0", "536870912, 1073741824"})
+  void configuredMemoryLimitsReachDocker(long memory, long swap) {
+    var defaults = PostgreSqlContainerConfiguration.defaults();
+    var config =
+        new PostgreSqlContainerConfiguration(
+            defaults.image(),
+            defaults.databaseName(),
+            defaults.username(),
+            defaults.password(),
+            Optional.empty(),
+            List.of(),
+            memory,
+            swap);
+    try (var postgres = new PostgreSqlTestContainer(config).start()) {
+      var hostConfig =
+          DockerClientFactory.instance()
+              .client()
+              .inspectContainerCmd(postgres.containerName())
+              .exec()
+              .getHostConfig();
+      assertEquals(memory, hostConfig.getMemory().longValue());
+      if (swap > 0) assertEquals(swap, hostConfig.getMemorySwap().longValue());
+      assertTrue(postgres.isRunning());
+    }
   }
 
   @Test
