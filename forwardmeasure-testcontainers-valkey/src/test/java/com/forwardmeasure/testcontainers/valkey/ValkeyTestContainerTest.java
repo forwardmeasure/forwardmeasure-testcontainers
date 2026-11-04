@@ -12,6 +12,7 @@ package com.forwardmeasure.testcontainers.valkey;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisException;
@@ -21,6 +22,24 @@ import org.junit.jupiter.api.Timeout;
 import org.testcontainers.containers.Network;
 
 class ValkeyTestContainerTest {
+  @Test
+  @Timeout(90)
+  void searchFixtureLoadsRealJsonAndSearchModules() {
+    try (var valkey = new ValkeySearchTestContainer("fixture-password").start()) {
+      assertTrue(valkey.searchReady());
+      var client =
+          RedisClient.create(
+              RedisURI.Builder.redis(valkey.host(), valkey.port())
+                  .withPassword(valkey.password().toCharArray())
+                  .build());
+      try (var connection = client.connect()) {
+        assertEquals("PONG", connection.sync().ping());
+      } finally {
+        client.shutdown();
+      }
+    }
+  }
+
   @Test
   @Timeout(60)
   void authenticatedDataSurvivesClientReconnectAndRepeatedStart() {
