@@ -71,6 +71,7 @@
     <module>forwardmeasure-testcontainers-keycloak</module>
     <module>forwardmeasure-testcontainers-postgresql</module>
     <module>forwardmeasure-testcontainers-opensearch</module>
+    <module>forwardmeasure-testcontainers-images</module>
     <module>forwardmeasure-testcontainers-kafka</module>
     <module>forwardmeasure-testcontainers-kubernetes</module>
     <module>forwardmeasure-testcontainers-junit-jupiter</module>

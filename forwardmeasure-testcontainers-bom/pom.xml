@@ -67,6 +67,11 @@
       </dependency>
       <dependency>
         <groupId>com.forwardmeasure.testcontainers</groupId>
+        <artifactId>forwardmeasure-testcontainers-images</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.forwardmeasure.testcontainers</groupId>
         <artifactId>forwardmeasure-testcontainers-kafka</artifactId>
         <version>${project.version}</version>
       </dependency>
