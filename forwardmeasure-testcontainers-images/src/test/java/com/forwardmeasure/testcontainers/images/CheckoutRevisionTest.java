@@ -84,6 +84,32 @@ class CheckoutRevisionTest {
   }
 
   @Test
+  void aChangedFileUnderDeployDoesNotMakeTheCheckoutDirty() throws Exception {
+    Path checkout = repository();
+    Path pins = Files.createDirectories(checkout.resolve("deploy/helmfile/environments"));
+    Files.writeString(pins.resolve("image-versions.yaml"), "pinned: a\n", StandardCharsets.UTF_8);
+    git(checkout, "add", "deploy");
+    git(
+        checkout,
+        "-c",
+        "user.name=Image Revision Test",
+        "-c",
+        "user.email=image-revision-test@forwardmeasure.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "--quiet",
+        "-m",
+        "pins");
+    // The owner's pin files live under deploy/ and never go into an image.
+    Files.writeString(pins.resolve("image-versions.yaml"), "pinned: b\n", StandardCharsets.UTF_8);
+
+    assertFalse(CheckoutRevision.read(checkout).dirty());
+    Files.writeString(checkout.resolve("README"), "changed\n", StandardCharsets.UTF_8);
+    assertTrue(CheckoutRevision.read(checkout).dirty(), "a change outside deploy/ still counts");
+  }
+
+  @Test
   void aCheckoutWithoutAnOriginIsRefused() throws Exception {
     Path checkout = repository();
     git(checkout, "remote", "remove", "origin");

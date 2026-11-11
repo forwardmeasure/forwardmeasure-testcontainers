@@ -28,8 +28,9 @@ import java.util.concurrent.CompletableFuture;
 /**
  * The state of a git checkout, read the same way the platform's {@code container-image} profile
  * reads it when it labels an image: {@code git rev-parse --verify HEAD}, {@code git status
- * --porcelain --untracked-files=no} (any output means uncommitted changes to tracked files) and the
- * last path segment of {@code remote.origin.url} without {@code .git}.
+ * --porcelain --untracked-files=no -- :(top) :(top,exclude)deploy} (any output means uncommitted
+ * changes to tracked files outside {@code deploy/}, which never goes into an image) and the last
+ * path segment of {@code remote.origin.url} without {@code .git}.
  *
  * @param repository the repository's name, e.g. {@code forwardmeasure-openworkflow}
  * @param head the full commit at HEAD
@@ -46,7 +47,15 @@ record CheckoutRevision(String repository, String head, boolean dirty) {
 
   static CheckoutRevision read(Path checkout) {
     String head = git(checkout, "rev-parse", "--verify", "HEAD").strip();
-    String status = git(checkout, "status", "--porcelain", "--untracked-files=no");
+    String status =
+        git(
+            checkout,
+            "status",
+            "--porcelain",
+            "--untracked-files=no",
+            "--",
+            ":(top)",
+            ":(top,exclude)deploy");
     String origin = git(checkout, "config", "--get", "remote.origin.url").strip();
     return new CheckoutRevision(repositoryName(origin), head, !status.isBlank());
   }
