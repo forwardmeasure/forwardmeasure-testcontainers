@@ -70,6 +70,20 @@ application context starts, through hooks that receive no JUnit
 `ExtensionContext`. Both extensions can also be registered programmatically
 with explicit settings on a `@RegisterExtension` field.
 
+## Local image revisions
+
+`LocalImageRevision` separates three steps so the decision is testable
+without Docker: reading the checkout (`git rev-parse --verify HEAD`, `git
+status --porcelain --untracked-files=no` and the origin URL's last path
+segment, exactly as the platform build computes the labels), inspecting the
+image through the Docker client Testcontainers is configured with, and the
+comparison itself (`ImageRevisionVerdict`). The checkout is read first, so a
+missing or broken checkout fails before Docker is contacted. Every image is
+judged before anything is thrown, so one failure names every stale image and
+one combined rebuild command. Untracked files never make a checkout or an
+image dirty: build and test output a repository does not ignore would
+otherwise refuse every image.
+
 ## Quarkus adapters
 
 `@WithCassandraTestContainer` and `@WithOpenSearchTestContainer` carry the

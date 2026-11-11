@@ -48,3 +48,25 @@ imports a caller-owned realm document. It exposes password-grant and
 client-credentials token helpers so application tests exercise actual issuer,
 signature, audience, authorized-party, role and service-account behaviour
 instead of manufacturing JWTs or mocking the identity provider.
+
+## Local image revisions
+
+`forwardmeasure-testcontainers-images` refuses a locally built ForwardMeasure
+image that was not built from the current state of the checkout that builds
+it. The platform's `container-image` profile labels every image with
+`org.opencontainers.image.revision` (the repository's HEAD commit, with
+`-dirty` appended when tracked files had uncommitted changes) and
+`org.opencontainers.image.source` (the repository's name). A fixture calls
+`LocalImageRevision.requireBuiltFrom(checkoutProperty, ImageModule.of(image, artifactId), ...)`
+before it starts any container; the call fails with each mismatching image,
+its recorded revision (or that it has none), the checkout's HEAD and the
+`forwardmeasure-platform/build.sh --module :<artifactId>` command that
+rebuilds it. An image built with uncommitted changes is accepted only while
+the checkout has uncommitted changes at the same HEAD, with a warning that
+the changes may differ. The checkout property is required and names a
+sibling checkout; the consuming POM sets it from `${project.basedir}`. There
+is no way to turn the check off.
+
+`@WithLocalImageRevisions` (JUnit Jupiter) runs the same check for a test
+class. Declare it above the class's container annotations: JUnit runs
+class-level extensions in declaration order.
