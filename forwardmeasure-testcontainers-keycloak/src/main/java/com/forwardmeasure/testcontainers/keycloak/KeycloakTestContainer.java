@@ -69,6 +69,11 @@ public final class KeycloakTestContainer implements AutoCloseable {
    * iss}, whether it was requested from the host through {@link #issuer()}'s mapped port or from
    * another container on the network - so containerized services validate host-minted tokens
    * against the same issuer they discover over the network, with no per-framework issuer override.
+   *
+   * <p>The backchannel endpoints (token, JWKS, introspection, user info) are resolved from each
+   * request ({@code KC_HOSTNAME_BACKCHANNEL_DYNAMIC}), as a deployment reaching Keycloak over a
+   * private network runs it: a process on the host that discovers the realm through {@link
+   * #issuer()} is handed endpoints it can reach, while the issuer stays {@link #networkIssuer()}.
    */
   public KeycloakTestContainer(String realm, String realmJson, Network network, String alias) {
     this.realm = required(realm, "realm");
@@ -108,7 +113,8 @@ public final class KeycloakTestContainer implements AutoCloseable {
       container
           .withNetwork(network)
           .withNetworkAliases(alias)
-          .withEnv("KC_HOSTNAME", "http://" + alias + ":8080");
+          .withEnv("KC_HOSTNAME", "http://" + alias + ":8080")
+          .withEnv("KC_HOSTNAME_BACKCHANNEL_DYNAMIC", "true");
     }
   }
 
