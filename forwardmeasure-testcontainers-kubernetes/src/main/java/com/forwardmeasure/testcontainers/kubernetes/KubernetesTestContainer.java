@@ -487,6 +487,10 @@ public final class KubernetesTestContainer implements AutoCloseable {
       }
       String digest = null;
       String qualifiedRef = null;
+      String imageWithDefaultTag = image;
+      if (!image.contains("@") && image.lastIndexOf(':') <= image.lastIndexOf('/')) {
+        imageWithDefaultTag += ":latest";
+      }
       for (String line : listed.stdout().split("\n")) {
         if (line.isBlank()) continue;
         String[] fields = line.trim().split("\\s+");
@@ -496,10 +500,12 @@ public final class KubernetesTestContainer implements AutoCloseable {
         // form (confirmed live 2026-09-24: "forwardmeasure/foo:1.1.0" is imported as
         // "docker.io/forwardmeasure/foo:1.1.0") - matching the raw line's own prefix against the
         // unqualified image string therefore never matches; compare the REF field itself instead,
-        // exactly or as a path suffix after any registry-host qualification. The qualified form
+        // against the supplied reference or its implicit :latest form, exactly or as a path suffix
+        // after any registry-host qualification. The qualified form
         // is also what "ctr images tag" itself needs as its own source argument below - the
         // unqualified image string isn't a real, resolvable reference inside containerd at all.
-        if (!ref.equals(image) && !ref.endsWith("/" + image)) continue;
+        if (!matchesImageReference(ref, image) && !matchesImageReference(ref, imageWithDefaultTag))
+          continue;
         for (String field : fields) {
           if (field.matches("sha256:[0-9a-f]{64}")) {
             digest = field;
@@ -541,6 +547,10 @@ public final class KubernetesTestContainer implements AutoCloseable {
       throw new IllegalStateException(
           "Failed to pin a digest reference for " + image + " in K3s", failure);
     }
+  }
+
+  private static boolean matchesImageReference(String ref, String image) {
+    return ref.equals(image) || ref.endsWith("/" + image);
   }
 
   @Override

@@ -45,6 +45,7 @@ public final class ApicurioRegistryTestContainer implements AutoCloseable {
   public static final String API_PATH = "/apis/registry/v3";
 
   private static final int PORT = 8080;
+  private static final int MANAGEMENT_PORT = 9000;
 
   private final String networkAlias;
   private final GenericContainer<?> container;
@@ -66,10 +67,10 @@ public final class ApicurioRegistryTestContainer implements AutoCloseable {
         registry
             .withNetwork(network)
             .withNetworkAliases(this.networkAlias)
-            .withExposedPorts(PORT)
+            .withExposedPorts(PORT, MANAGEMENT_PORT)
             .waitingFor(
                 Wait.forHttp("/health/ready")
-                    .forPort(PORT)
+                    .forPort(MANAGEMENT_PORT)
                     .withStartupTimeout(Duration.ofMinutes(3)));
   }
 

@@ -76,6 +76,27 @@ class ImagePinningContractTest {
   }
 
   @Test
+  void implicitLatestTagMatchesQualifiedContainerdReference() {
+    var calls = new ArrayList<List<String>>();
+    String pinned =
+        KubernetesTestContainer.pinDigest(
+            "worker-fixture",
+            command -> {
+              calls.add(List.of(command));
+              return command[2].equals("ls")
+                  ? success(
+                      "REF TYPE DIGEST\n"
+                          + "docker.io/library/worker-fixture:latest type "
+                          + DIGEST)
+                  : success("");
+            });
+    assertEquals("docker.io/library/worker-fixture@" + DIGEST, pinned);
+    assertEquals(
+        List.of("ctr", "images", "tag", "docker.io/library/worker-fixture:latest", pinned),
+        calls.get(1));
+  }
+
+  @Test
   void absentOrMalformedDigestNeverFabricatesAPinnedReference() {
     for (String listing :
         List.of("", "unrelated:v1 type " + DIGEST, "team/app:v1 type sha256:invalid")) {
