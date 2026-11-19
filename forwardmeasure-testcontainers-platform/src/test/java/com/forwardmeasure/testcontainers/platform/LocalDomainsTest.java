@@ -51,19 +51,17 @@ class LocalDomainsTest {
 
   @AfterEach
   void forget() {
-    LocalDomains.unregister("forwardmeasure.internal");
+    LocalDomains.unregister("forwardmeasure.test");
   }
 
   @Test
   void namesUnderARegisteredDomainResolveToItsAddressByTheirOwnName() throws Exception {
     LocalDomains.register(
-        "forwardmeasure.internal", InetAddress.getByAddress(new byte[] {127, 0, 0, 1}));
+        "forwardmeasure.test", InetAddress.getByAddress(new byte[] {127, 0, 0, 1}));
     var resolver = new LocalDomains.Resolver(builtin);
     for (String host :
         List.of(
-            "justice.forwardmeasure.internal",
-            "AUTH.forwardmeasure.internal.",
-            "forwardmeasure.internal")) {
+            "justice.forwardmeasure.test", "AUTH.forwardmeasure.test.", "forwardmeasure.test")) {
       InetAddress address = resolver.lookupByName(host, null).findFirst().orElseThrow();
       assertArrayEquals(new byte[] {127, 0, 0, 1}, address.getAddress());
       assertEquals(host, address.getHostName());
@@ -74,17 +72,16 @@ class LocalDomainsTest {
   @Test
   void everyOtherNameIsTheBuiltInResolversAndNothingResolvesOnceUnregistered() throws Exception {
     LocalDomains.register(
-        "forwardmeasure.internal", InetAddress.getByAddress(new byte[] {127, 0, 0, 1}));
+        "forwardmeasure.test", InetAddress.getByAddress(new byte[] {127, 0, 0, 1}));
     var resolver = new LocalDomains.Resolver(builtin);
-    resolver.lookupByName("notforwardmeasure.internal", null);
+    resolver.lookupByName("notforwardmeasure.test", null);
     resolver.lookupByName("api.anthropic.com", null);
-    LocalDomains.unregister("forwardmeasure.internal");
-    resolver.lookupByName("justice.forwardmeasure.internal", null);
+    LocalDomains.unregister("forwardmeasure.test");
+    resolver.lookupByName("justice.forwardmeasure.test", null);
     assertEquals(
-        List.of(
-            "notforwardmeasure.internal", "api.anthropic.com", "justice.forwardmeasure.internal"),
+        List.of("notforwardmeasure.test", "api.anthropic.com", "justice.forwardmeasure.test"),
         delegated);
     assertThrows(
-        NullPointerException.class, () -> LocalDomains.register("forwardmeasure.internal", null));
+        NullPointerException.class, () -> LocalDomains.register("forwardmeasure.test", null));
   }
 }

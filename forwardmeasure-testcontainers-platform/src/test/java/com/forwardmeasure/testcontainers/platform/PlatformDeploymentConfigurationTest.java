@@ -50,7 +50,7 @@ class PlatformDeploymentConfigurationTest {
                 workspace, engine, framework, directory.resolve("state"));
         assertEquals("k3s", configuration.environment());
         assertEquals("justice", configuration.tenant());
-        assertEquals("forwardmeasure.internal", configuration.domain());
+        assertEquals("forwardmeasure.test", configuration.domain());
         assertEquals(
             workspace.resolve("forwardmeasure-platform/deploy/install-platform.sh"),
             configuration.installer());
@@ -104,7 +104,7 @@ class PlatformDeploymentConfigurationTest {
             "pekko-cassandra",
             "micronaut",
             "justice",
-            "forwardmeasure.internal",
+            "forwardmeasure.test",
             32L << 30,
             8,
             400,
@@ -146,27 +146,27 @@ class PlatformDeploymentConfigurationTest {
 
   @Test
   void thePlatformsHostsOnTheirDefaultPortGoToThePublishedPorts() {
-    String domain = "forwardmeasure.internal";
+    String domain = "forwardmeasure.test";
     assertEquals(
         URI.create(
-            "https://auth.forwardmeasure.internal:54321/realms/forwardmeasure/login-actions/authenticate?session_code=a%2Bb&tab_id=x"),
+            "https://auth.forwardmeasure.test:54321/realms/forwardmeasure/login-actions/authenticate?session_code=a%2Bb&tab_id=x"),
         PlatformK3sDeployment.local(
             URI.create(
-                "https://auth.forwardmeasure.internal/realms/forwardmeasure/login-actions/authenticate?session_code=a%2Bb&tab_id=x"),
+                "https://auth.forwardmeasure.test/realms/forwardmeasure/login-actions/authenticate?session_code=a%2Bb&tab_id=x"),
             domain,
             54321,
             54320));
     assertEquals(
-        URI.create("https://justice.forwardmeasure.internal:54321"),
+        URI.create("https://justice.forwardmeasure.test:54321"),
         PlatformK3sDeployment.local(
-            URI.create("https://justice.forwardmeasure.internal:443"), domain, 54321, 54320));
+            URI.create("https://justice.forwardmeasure.test:443"), domain, 54321, 54320));
     assertEquals(
-        URI.create("http://justice.forwardmeasure.internal:54320/x"),
+        URI.create("http://justice.forwardmeasure.test:54320/x"),
         PlatformK3sDeployment.local(
-            URI.create("http://justice.forwardmeasure.internal/x"), domain, 54321, 54320));
+            URI.create("http://justice.forwardmeasure.test/x"), domain, 54321, 54320));
     URI elsewhere = URI.create("https://api.anthropic.com/v1/messages");
     assertEquals(elsewhere, PlatformK3sDeployment.local(elsewhere, domain, 54321, 54320));
-    URI explicit = URI.create("https://auth.forwardmeasure.internal:8443/x");
+    URI explicit = URI.create("https://auth.forwardmeasure.test:8443/x");
     assertEquals(explicit, PlatformK3sDeployment.local(explicit, domain, 54321, 54320));
   }
 }

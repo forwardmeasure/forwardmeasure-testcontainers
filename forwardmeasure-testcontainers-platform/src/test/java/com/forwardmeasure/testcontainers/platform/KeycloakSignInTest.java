@@ -28,7 +28,7 @@ class KeycloakSignInTest {
   @Test
   void theLoginFormsActionIsReadEitherWayItsAttributesComeAndUnescaped() {
     String action =
-        "https://auth.forwardmeasure.internal/realms/forwardmeasure/login-actions/authenticate?session_code=abc&amp;execution=e1&amp;client_id=forwardmeasure-public&amp;tab_id=t";
+        "https://auth.forwardmeasure.test/realms/forwardmeasure/login-actions/authenticate?session_code=abc&amp;execution=e1&amp;client_id=forwardmeasure-public&amp;tab_id=t";
     String expected = action.replace("&amp;", "&");
     assertEquals(
         expected,

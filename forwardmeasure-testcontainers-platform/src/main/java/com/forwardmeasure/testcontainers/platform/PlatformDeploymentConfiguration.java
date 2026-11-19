@@ -43,7 +43,8 @@ import java.util.regex.Pattern;
  * @param stateDirectory where this deployment keeps its kubeconfig, the installer's state (its
  *     generated credentials and the node's image digests) and its log; a fresh one per cluster
  * @param installerEnvironment extra variables handed to the installer, such as
- *     FORWARDMEASURE_LLM_API_KEY (the language model's key, which nothing can generate)
+ *     FORWARDMEASURE_LLM_API_KEY (the language model's key) and FORWARDMEASURE_DOCKER_HUB_AUTH (a
+ *     Docker Hub login), which nothing can generate
  */
 public record PlatformDeploymentConfiguration(
     Path workspace,
@@ -154,7 +155,7 @@ public record PlatformDeploymentConfiguration(
         engine,
         framework,
         "justice",
-        "forwardmeasure.internal",
+        "forwardmeasure.test",
         "pekko-cassandra".equals(engine) ? CASSANDRA_NODE_MEMORY_BYTES : DEFAULT_NODE_MEMORY_BYTES,
         DEFAULT_NODE_CPUS,
         DEFAULT_MAX_PODS,

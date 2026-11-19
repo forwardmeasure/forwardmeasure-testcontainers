@@ -28,10 +28,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
- * Names under a local platform domain (the k3s environment's {@code forwardmeasure.internal}),
- * resolved in this JVM to the host a {@link PlatformK3sDeployment} publishes its gateway on. No
- * public DNS answers for {@code .internal}, and a test must not edit /etc/hosts; every other name
- * resolves as it would without this.
+ * Names under a local platform domain (the k3s environment's {@code forwardmeasure.test}), resolved
+ * in this JVM to the host a {@link PlatformK3sDeployment} publishes its gateway on. No public DNS
+ * answers for {@code .internal}, and a test must not edit /etc/hosts; every other name resolves as
+ * it would without this.
  *
  * <p>The JDK finds {@link Provider} through {@code META-INF/services} the first time the JVM
  * resolves a name; until a domain is registered it only delegates.

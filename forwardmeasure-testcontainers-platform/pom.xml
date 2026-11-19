@@ -58,7 +58,7 @@
     <plugins>
       <!-- PlatformK3sDeploymentIT installs the whole platform into a K3s Testcontainer: it runs only
            when asked, -Dplatform.k3s.it=true, on a machine with the resources docs name
-           (forwardmeasure-platform docs/self-hosted-test-runners.md, "K3s mode"). -->
+           (forwardmeasure-platform docs/self-hosted-test-runners.md, "Run the Demo Journey in K3s"). -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
