@@ -65,6 +65,8 @@
     <module>parents/neutral</module>
     <module>forwardmeasure-testcontainers-bom</module>
     <module>forwardmeasure-testcontainers-minio</module>
+    <module>forwardmeasure-testcontainers-docling</module>
+    <module>forwardmeasure-testcontainers-named-entity-recognition</module>
     <module>forwardmeasure-testcontainers-cassandra</module>
     <module>forwardmeasure-testcontainers-valkey</module>
     <module>forwardmeasure-testcontainers-gcs</module>
