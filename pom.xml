@@ -77,6 +77,7 @@
     <module>forwardmeasure-testcontainers-images</module>
     <module>forwardmeasure-testcontainers-kafka</module>
     <module>forwardmeasure-testcontainers-kubernetes</module>
+    <module>forwardmeasure-testcontainers-platform</module>
     <module>forwardmeasure-testcontainers-junit-jupiter</module>
     <module>forwardmeasure-testcontainers-quarkus</module>
   </modules>

@@ -46,6 +46,23 @@ class KubernetesTestContainerConfigurationTest {
   }
 
   @Test
+  void serverArgumentsPortsAndResourcesAreCheckedBeforeStartup() {
+    try (var kubernetes = new KubernetesTestContainer()) {
+      assertThrows(
+          IllegalArgumentException.class, () -> kubernetes.withServerArguments("max-pods=400"));
+      assertThrows(
+          IllegalArgumentException.class, () -> kubernetes.withServerArguments("--a=b --c=d"));
+      assertSame(kubernetes, kubernetes.withServerArguments("--kubelet-arg=max-pods=400"));
+      assertThrows(IllegalArgumentException.class, () -> kubernetes.withExposedNodePorts(0));
+      assertSame(kubernetes, kubernetes.withExposedNodePorts(443, 80));
+      assertThrows(IllegalArgumentException.class, () -> kubernetes.withResources(1L << 20, 4));
+      assertThrows(IllegalArgumentException.class, () -> kubernetes.withResources(8L << 30, 0.5));
+      assertSame(kubernetes, kubernetes.withResources(8L << 30, 4));
+      assertThrows(IllegalStateException.class, kubernetes::containerId);
+    }
+  }
+
+  @Test
   void aLogConsumerIsRequired() {
     try (var kubernetes = new KubernetesTestContainer()) {
       assertThrows(NullPointerException.class, () -> kubernetes.withLogConsumer(null));

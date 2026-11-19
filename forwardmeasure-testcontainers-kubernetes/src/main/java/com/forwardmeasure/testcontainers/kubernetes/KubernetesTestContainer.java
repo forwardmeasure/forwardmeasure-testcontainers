@@ -22,6 +22,7 @@ import io.fabric8.kubernetes.client.KubernetesClientBuilder;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.testcontainers.containers.Container;
@@ -62,6 +63,9 @@ public final class KubernetesTestContainer implements AutoCloseable {
 
   private boolean closed;
 
+  /** K3s server arguments appended to the container's own (server --disable=traefik --tls-san=). */
+  private final List<String> serverArguments = new ArrayList<>();
+
   /** Agent jar, destination file and the image prefixes whose pods get the agent. */
   record JacocoCoverage(Path agent, Path output, List<String> imagePrefixes) {}
 
@@ -90,6 +94,61 @@ public final class KubernetesTestContainer implements AutoCloseable {
       java.util.function.Consumer<org.testcontainers.containers.output.OutputFrame> consumer) {
     if (started || closed) throw new IllegalStateException("Configure logging before startup");
     container.withLogConsumer(Objects.requireNonNull(consumer, "consumer"));
+    return this;
+  }
+
+  /**
+   * Appends K3s server arguments (for example {@code --kubelet-arg=max-pods=400}) to the ones the
+   * container starts with: {@code server --disable=traefik --tls-san=<host>}. Each must be one
+   * {@code --flag} or {@code --flag=value} argument.
+   */
+  public synchronized KubernetesTestContainer withServerArguments(String... arguments) {
+    if (started || closed)
+      throw new IllegalStateException("Configure server arguments before starting the cluster");
+    for (String argument : Objects.requireNonNull(arguments, "arguments")) {
+      if (argument == null
+          || !argument.startsWith("--")
+          || argument.isBlank()
+          || argument.chars().anyMatch(Character::isWhitespace))
+        throw new IllegalArgumentException("Invalid K3s server argument: " + argument);
+      serverArguments.add(argument);
+    }
+    return this;
+  }
+
+  /**
+   * Publishes node ports to the test host, such as 443, where K3s's ServiceLB serves a LoadBalancer
+   * Service (a Gateway's): {@link #mappedPort(int)} tells where each is reachable.
+   */
+  public synchronized KubernetesTestContainer withExposedNodePorts(int... ports) {
+    if (started || closed)
+      throw new IllegalStateException("Configure exposed ports before starting the cluster");
+    for (int port : ports) {
+      if (port < 1 || port > 65535) throw new IllegalArgumentException("Invalid port: " + port);
+      container.addExposedPort(port);
+    }
+    return this;
+  }
+
+  /**
+   * Bounds the node's memory and CPU (Docker's --memory and --cpus): everything the cluster runs
+   * shares them.
+   */
+  public synchronized KubernetesTestContainer withResources(long memoryBytes, double cpus) {
+    if (started || closed)
+      throw new IllegalStateException("Configure resources before starting the cluster");
+    if (memoryBytes < 512L * 1024 * 1024)
+      throw new IllegalArgumentException("A K3s node needs at least 512 MiB, not " + memoryBytes);
+    if (!(cpus >= 1))
+      throw new IllegalArgumentException("A K3s node needs at least one CPU, not " + cpus);
+    long nanoCpus = Math.round(cpus * 1_000_000_000d);
+    container.withCreateContainerCmdModifier(
+        command ->
+            command
+                .getHostConfig()
+                .withMemory(memoryBytes)
+                .withMemorySwap(memoryBytes)
+                .withNanoCPUs(nanoCpus));
     return this;
   }
 
@@ -144,6 +203,11 @@ public final class KubernetesTestContainer implements AutoCloseable {
     }
     if (!started) {
       try {
+        if (!serverArguments.isEmpty()) {
+          List<String> command = new ArrayList<>(List.of(container.getCommandParts()));
+          command.addAll(serverArguments);
+          container.setCommand(command.toArray(String[]::new));
+        }
         container.start();
         started = true;
         if (coverage != null) installCoveragePolicy();
@@ -386,6 +450,29 @@ public final class KubernetesTestContainer implements AutoCloseable {
     return new KubernetesClientBuilder()
         .withConfig(Config.fromKubeconfig(kubeConfigYaml()))
         .build();
+  }
+
+  /** The host the cluster's published ports are reachable on from the test (Docker's host). */
+  public String host() {
+    ensureStarted();
+    return container.getHost();
+  }
+
+  /**
+   * Where a node port published with {@link #withExposedNodePorts(int...)} is on {@link #host()}.
+   */
+  public int mappedPort(int nodePort) {
+    ensureStarted();
+    return container.getMappedPort(nodePort);
+  }
+
+  /**
+   * The node container's Docker id: {@code docker exec -i <id> ctr ...} reaches its containerd,
+   * which is how an installer imports locally built images.
+   */
+  public String containerId() {
+    ensureStarted();
+    return container.getContainerId();
   }
 
   public KubernetesContainerConfiguration configuration() {
