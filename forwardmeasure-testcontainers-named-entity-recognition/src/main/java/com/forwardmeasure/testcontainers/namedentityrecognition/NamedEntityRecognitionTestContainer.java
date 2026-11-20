@@ -41,10 +41,6 @@ public final class NamedEntityRecognitionTestContainer implements AutoCloseable 
 
   private boolean closed;
 
-  public NamedEntityRecognitionTestContainer() {
-    this(NamedEntityRecognitionContainerConfiguration.defaults());
-  }
-
   public NamedEntityRecognitionTestContainer(
       NamedEntityRecognitionContainerConfiguration configuration) {
     this.configuration = Objects.requireNonNull(configuration, "configuration");

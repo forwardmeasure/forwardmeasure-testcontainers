@@ -33,16 +33,6 @@ public record NamedEntityRecognitionContainerConfiguration(
     DockerImageName image, Map<String, String> environment, Duration startupTimeout) {
 
   /**
-   * The predictor image of the platform's named-entity-recognition release, by the digest it pins
-   * (forwardmeasure-platform deploy/helmfile/releases/named-entity-recognition/model.values.yaml,
-   * model ner-gliner-medium-v2-1). A private image: pulling it needs the Docker Hub login the test
-   * runners have.
-   */
-  public static final DockerImageName DEFAULT_IMAGE =
-      DockerImageName.parse(
-          "docker.io/forwardmeasure/named-entity-recognition-service@sha256:db8b3ec1298c8cb42aa309899b1d48be5c7dd8b30f479f0f5b69f55b43988a6b");
-
-  /**
    * The release's model, at its pinned revision, on CPU. Production reads it from the model cache
    * volume, offline; a test container has no such volume, so it fetches the same revision from
    * Hugging Face at startup (offline mode off, no local-only loading, and no offline backbone view,
@@ -58,7 +48,11 @@ public record NamedEntityRecognitionContainerConfiguration(
           Map.entry("NER_BACKBONE_CONFIG_PATH", ""),
           Map.entry("NER_BACKBONE_TOKENIZER_PATH", ""),
           Map.entry("HF_HUB_OFFLINE", "0"),
-          Map.entry("TRANSFORMERS_OFFLINE", "0"));
+          Map.entry("TRANSFORMERS_OFFLINE", "0"),
+          // The image's HF_HOME (/tmp/huggingface) is created as root, and the service runs as
+          // user 10013: production never writes it (the model comes from the cache volume), but a
+          // test container downloads the model, so it needs a cache of its own it can write.
+          Map.entry("HF_HOME", "/tmp/ner-test-huggingface"));
 
   /** A cold start downloads the model (about 800 MB) before the service reports ready. */
   public static final Duration DEFAULT_STARTUP_TIMEOUT = Duration.ofMinutes(20);
@@ -72,8 +66,13 @@ public record NamedEntityRecognitionContainerConfiguration(
     }
   }
 
-  public static NamedEntityRecognitionContainerConfiguration defaults() {
+  /**
+   * The service at {@code image}, with the release's model on CPU. The caller names the image: a
+   * test runs the service built from the NLP checkout's current state (LocalImageRevision refuses
+   * any other), never a copy of a deployed digest kept here, which goes stale with every change.
+   */
+  public static NamedEntityRecognitionContainerConfiguration of(DockerImageName image) {
     return new NamedEntityRecognitionContainerConfiguration(
-        DEFAULT_IMAGE, DEFAULT_ENVIRONMENT, DEFAULT_STARTUP_TIMEOUT);
+        image, DEFAULT_ENVIRONMENT, DEFAULT_STARTUP_TIMEOUT);
   }
 }
