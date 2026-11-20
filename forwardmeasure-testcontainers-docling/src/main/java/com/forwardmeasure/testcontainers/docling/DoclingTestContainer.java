@@ -21,6 +21,7 @@ import java.util.Objects;
 import org.testcontainers.Testcontainers;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.utility.MountableFile;
 
 /**
  * An explicitly owned docling-serve Testcontainer: the converter the platform runs, at the image
@@ -59,7 +60,19 @@ public final class DoclingTestContainer implements AutoCloseable {
                 Wait.forHttp("/ready")
                     .forPort(API_PORT)
                     .withStartupTimeout(configuration.startupTimeout()));
+    if (!configuration.hostPorts().isEmpty()) {
+      // docling-core fetches only from globally routable addresses; the test's host is private.
+      // The override (sitecustomize.py, imported at Python start-up) admits only the addresses
+      // HOST_ALIAS resolves to, and leaves every other URL to docling-core's own guard.
+      container.withCopyToContainer(
+          MountableFile.forClasspathResource(
+              "com/forwardmeasure/testcontainers/docling/sitecustomize.py"),
+          SITE_PACKAGES + "/sitecustomize.py");
+    }
   }
+
+  /** The pinned image's Python site-packages, where Python imports sitecustomize from. */
+  static final String SITE_PACKAGES = "/opt/app-root/lib/python3.12/site-packages";
 
   public synchronized DoclingTestContainer start() {
     if (closed) {
