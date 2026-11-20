@@ -124,6 +124,29 @@ class OpenSearchTestContainerTest {
   }
 
   @Test
+  void aNodesShardAllocationIgnoresTheHostsDisk() throws Exception {
+    try (var openSearch = new OpenSearchTestContainer().start()) {
+      var response =
+          HttpClient.newHttpClient()
+              .send(
+                  HttpRequest.newBuilder(
+                          openSearch
+                              .hostEndpoint()
+                              .resolve("/_nodes/_local/settings?flat_settings=true"))
+                      .GET()
+                      .build(),
+                  HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, response.statusCode(), response.body());
+      // The node's own settings, flat: the setting is one member, "<setting>":"false".
+      assertTrue(
+          response
+              .body()
+              .contains("\"" + OpenSearchTestContainer.DISK_THRESHOLD_SETTING + "\":\"false\""),
+          response.body());
+    }
+  }
+
+  @Test
   void anUnsecuredContainerHasNoCa() {
     try (var openSearch = new OpenSearchTestContainer().start()) {
       assertThrows(IllegalStateException.class, openSearch::certificateAuthorityPem);

@@ -165,10 +165,18 @@ public final class OpenSearchTestContainer implements AutoCloseable {
     }
   }
 
+  /** The node setting that turns OpenSearch's disk-based shard allocation off. */
+  static final String DISK_THRESHOLD_SETTING = "cluster.routing.allocation.disk.threshold_enabled";
+
   private OpenSearchContainer<?> configure(OpenSearchContainerConfiguration settings) {
     DockerImageName image =
         settings.image().asCompatibleSubstituteFor("opensearchproject/opensearch");
     OpenSearchContainer<?> configured = new OpenSearchContainer<>(image);
+    // A test node's shard allocation never depends on how full the host's disk is: OpenSearch's
+    // disk watermarks are percentages, so a large, mostly-full disk with ample room left still
+    // crosses them, and the node then blocks index creation (FORBIDDEN/10, "cluster create-index
+    // blocked") mid-suite. The image reads dotted environment variables as node settings.
+    configured.withEnv(DISK_THRESHOLD_SETTING, "false");
     String javaOptions = System.getProperty(JVM_OPTIONS_PROPERTY);
     if (javaOptions != null && !javaOptions.isBlank()) {
       configured.withEnv("OPENSEARCH_JAVA_OPTS", javaOptions);
