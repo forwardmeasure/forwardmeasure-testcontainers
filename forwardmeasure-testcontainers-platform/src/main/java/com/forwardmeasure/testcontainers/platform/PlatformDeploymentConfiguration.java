@@ -42,9 +42,9 @@ import java.util.regex.Pattern;
  * @param installTimeout how long the installer may take, image import included
  * @param stateDirectory where this deployment keeps its kubeconfig, the installer's state (its
  *     generated credentials and the node's image digests) and its log; a fresh one per cluster
- * @param installerEnvironment extra variables handed to the installer, such as
- *     FORWARDMEASURE_LLM_API_KEY (the language model's key) and FORWARDMEASURE_DOCKER_HUB_AUTH (a
- *     Docker Hub login), which nothing can generate
+ * @param installerEnvironment extra variables handed to the installer, such as the four
+ *     task-specific LLM provider keys and FORWARDMEASURE_DOCKER_HUB_AUTH (a Docker Hub login),
+ *     which nothing can generate
  */
 public record PlatformDeploymentConfiguration(
     Path workspace,
@@ -68,7 +68,10 @@ public record PlatformDeploymentConfiguration(
   /** The variables an install may take from the caller's environment, and pass on unchanged. */
   public static final Set<String> PASSED_THROUGH =
       Set.of(
-          "FORWARDMEASURE_LLM_API_KEY",
+          "FORWARDMEASURE_LLM_IDENTITY_ADJUDICATION_API_KEY",
+          "FORWARDMEASURE_LLM_DOCUMENT_EXTRACTION_API_KEY",
+          "FORWARDMEASURE_LLM_ACTIVITY_CLASSIFICATION_API_KEY",
+          "FORWARDMEASURE_LLM_NARRATIVE_GENERATION_API_KEY",
           "FORWARDMEASURE_HUGGINGFACE_TOKEN",
           "FORWARDMEASURE_DOCKER_HUB_AUTH",
           "FORWARDMEASURE_INSTALL_PARALLELISM");

@@ -110,7 +110,15 @@ class PlatformDeploymentConfigurationTest {
             400,
             Duration.ofMinutes(30),
             directory.resolve("state"),
-            Map.of("FORWARDMEASURE_LLM_API_KEY", "provider-key"));
+            Map.of(
+                "FORWARDMEASURE_LLM_IDENTITY_ADJUDICATION_API_KEY",
+                "identity-adjudication",
+                "FORWARDMEASURE_LLM_DOCUMENT_EXTRACTION_API_KEY",
+                "document-extraction",
+                "FORWARDMEASURE_LLM_ACTIVITY_CLASSIFICATION_API_KEY",
+                "activity-classification",
+                "FORWARDMEASURE_LLM_NARRATIVE_GENERATION_API_KEY",
+                "narrative-generation"));
     Map<String, String> inherited =
         Map.of(
             "PATH", "/usr/bin",
@@ -130,7 +138,16 @@ class PlatformDeploymentConfigurationTest {
     assertEquals(
         directory.resolve("state/install").toString(),
         environment.get("FORWARDMEASURE_INSTALL_STATE"));
-    assertEquals("provider-key", environment.get("FORWARDMEASURE_LLM_API_KEY"));
+    assertEquals(
+        "identity-adjudication",
+        environment.get("FORWARDMEASURE_LLM_IDENTITY_ADJUDICATION_API_KEY"));
+    assertEquals(
+        "document-extraction", environment.get("FORWARDMEASURE_LLM_DOCUMENT_EXTRACTION_API_KEY"));
+    assertEquals(
+        "activity-classification",
+        environment.get("FORWARDMEASURE_LLM_ACTIVITY_CLASSIFICATION_API_KEY"));
+    assertEquals(
+        "narrative-generation", environment.get("FORWARDMEASURE_LLM_NARRATIVE_GENERATION_API_KEY"));
     assertEquals("/usr/bin", environment.get("PATH"));
     assertFalse(environment.containsKey("FORWARDMEASURE_RESOLVED_SELECTION"));
     assertFalse(environment.containsKey("FORWARDMEASURE_LOCAL_IMAGE_DIGESTS"));
