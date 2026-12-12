@@ -80,6 +80,7 @@
     <module>forwardmeasure-testcontainers-platform</module>
     <module>forwardmeasure-testcontainers-junit-jupiter</module>
     <module>forwardmeasure-testcontainers-quarkus</module>
+    <module>forwardmeasure-testcontainers-architecture-tests</module>
   </modules>
  
   <dependencyManagement>
