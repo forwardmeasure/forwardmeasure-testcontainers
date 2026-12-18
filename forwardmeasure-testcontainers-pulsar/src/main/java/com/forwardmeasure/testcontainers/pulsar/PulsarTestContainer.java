@@ -26,6 +26,8 @@ import org.testcontainers.containers.wait.strategy.Wait;
 public final class PulsarTestContainer implements AutoCloseable {
   public static final int BROKER_PORT = 6650;
   public static final int HTTP_PORT = 8080;
+  private static final Duration ADMIN_INITIALIZATION_TIMEOUT = Duration.ofSeconds(30);
+  private static final Duration ADMIN_RETRY_DELAY = Duration.ofMillis(250);
 
   private final PulsarContainerConfiguration configuration;
   private final GenericContainer<?> container;
@@ -131,35 +133,58 @@ public final class PulsarTestContainer implements AutoCloseable {
   private void initializeDefaultNamespace() throws java.io.IOException, InterruptedException {
     requireCreated(
         "Creating Pulsar public tenant",
-        container.execInContainer(
-            "bin/pulsar-admin",
-            "--admin-url",
-            "http://127.0.0.1:8080",
-            "tenants",
-            "create",
-            "public",
-            "--allowed-clusters",
-            "standalone",
-            "--admin-roles",
-            "admin"));
+        "bin/pulsar-admin",
+        "--admin-url",
+        "http://127.0.0.1:8080",
+        "tenants",
+        "create",
+        "public",
+        "--allowed-clusters",
+        "standalone",
+        "--admin-roles",
+        "admin");
     requireCreated(
         "Creating Pulsar public/default namespace",
-        container.execInContainer(
-            "bin/pulsar-admin",
-            "--admin-url",
-            "http://127.0.0.1:8080",
-            "namespaces",
-            "create",
-            "public/default"));
+        "bin/pulsar-admin",
+        "--admin-url",
+        "http://127.0.0.1:8080",
+        "namespaces",
+        "create",
+        "public/default");
   }
 
-  private static void requireCreated(
-      String operation, org.testcontainers.containers.Container.ExecResult result) {
-    String detail = result.getStdout() + result.getStderr();
-    if (result.getExitCode() != 0
-        && !detail.toLowerCase(java.util.Locale.ROOT).contains("already exist")) {
-      throw new IllegalStateException(operation + " failed: " + result.getStderr());
+  private void requireCreated(String operation, String... command)
+      throws java.io.IOException, InterruptedException {
+    long deadline = System.nanoTime() + ADMIN_INITIALIZATION_TIMEOUT.toNanos();
+    String detail = "";
+    int exitCode = -1;
+    java.io.IOException commandFailure = null;
+    while (System.nanoTime() < deadline) {
+      try {
+        var result = container.execInContainer(command);
+        exitCode = result.getExitCode();
+        detail = (result.getStdout() + "\n" + result.getStderr()).trim();
+        if (exitCode == 0 || detail.toLowerCase(java.util.Locale.ROOT).contains("already exist")) {
+          return;
+        }
+        commandFailure = null;
+      } catch (java.io.IOException failure) {
+        commandFailure = failure;
+        detail = failure.toString();
+      }
+      long remainingMillis = Duration.ofNanos(deadline - System.nanoTime()).toMillis();
+      if (remainingMillis <= 0) break;
+      Thread.sleep(Math.min(ADMIN_RETRY_DELAY.toMillis(), remainingMillis));
     }
+    if (commandFailure != null) {
+      throw new java.io.IOException(operation + " failed: " + detail, commandFailure);
+    }
+    throw new IllegalStateException(
+        operation
+            + " failed (exit "
+            + exitCode
+            + "): "
+            + (detail.isBlank() ? "<no output>" : detail));
   }
 
   private void ensureStarted() {
