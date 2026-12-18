@@ -76,6 +76,7 @@
     <module>forwardmeasure-testcontainers-opensearch</module>
     <module>forwardmeasure-testcontainers-images</module>
     <module>forwardmeasure-testcontainers-kafka</module>
+    <module>forwardmeasure-testcontainers-pulsar</module>
     <module>forwardmeasure-testcontainers-kubernetes</module>
     <module>forwardmeasure-testcontainers-platform</module>
     <module>forwardmeasure-testcontainers-junit-jupiter</module>
@@ -123,6 +124,11 @@
       <dependency>
         <groupId>com.forwardmeasure.testcontainers</groupId>
         <artifactId>forwardmeasure-testcontainers-kafka</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.forwardmeasure.testcontainers</groupId>
+        <artifactId>forwardmeasure-testcontainers-pulsar</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
