@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
  *     machine that installs a GCP cluster
  * @param environment the installer environment: {@code k3s} (forwardmeasure-platform
  *     deploy/helmfile/environments/k3s.yaml)
- * @param engine {@code kafka-streams}, {@code pekko-postgresql} or {@code pekko-cassandra}
+ * @param engine {@code pekko-postgresql} or {@code pekko-cassandra}
  * @param framework {@code quarkus}, {@code spring} or {@code micronaut}
  * @param tenant the tenant alias the journey runs in: the k3s cluster file's tenant
  * @param domain the k3s cluster file's domain
@@ -60,8 +60,7 @@ public record PlatformDeploymentConfiguration(
     Path stateDirectory,
     Map<String, String> installerEnvironment) {
 
-  public static final Set<String> ENGINES =
-      Set.of("kafka-streams", "pekko-postgresql", "pekko-cassandra");
+  public static final Set<String> ENGINES = Set.of("pekko-postgresql", "pekko-cassandra");
 
   public static final Set<String> FRAMEWORKS = Set.of("quarkus", "spring", "micronaut");
 

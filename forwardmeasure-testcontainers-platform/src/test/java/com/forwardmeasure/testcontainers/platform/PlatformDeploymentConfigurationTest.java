@@ -71,14 +71,14 @@ class PlatformDeploymentConfigurationTest {
             IllegalArgumentException.class,
             () ->
                 PlatformDeploymentConfiguration.k3s(
-                    workspace, "kafka-streams", "helidon", directory));
+                    workspace, "pekko-postgresql", "helidon", directory));
     assertTrue(framework.getMessage().contains("helidon"));
     var missing =
         assertThrows(
             IllegalArgumentException.class,
             () ->
                 PlatformDeploymentConfiguration.k3s(
-                    directory.resolve("elsewhere"), "kafka-streams", "quarkus", directory));
+                    directory.resolve("elsewhere"), "pekko-postgresql", "quarkus", directory));
     assertTrue(missing.getMessage().contains("install-platform.sh"));
   }
 
@@ -86,7 +86,7 @@ class PlatformDeploymentConfigurationTest {
   void aNodeTooSmallForThePlatformIsRefused(@TempDir Path directory) throws Exception {
     var configuration =
         PlatformDeploymentConfiguration.k3s(
-            workspace(directory), "kafka-streams", "quarkus", directory);
+            workspace(directory), "pekko-postgresql", "quarkus", directory);
     assertThrows(IllegalArgumentException.class, () -> configuration.withNode(4L << 30, 16));
     assertThrows(IllegalArgumentException.class, () -> configuration.withNode(64L << 30, 1));
     assertThrows(
@@ -125,7 +125,7 @@ class PlatformDeploymentConfigurationTest {
             "KUBECONFIG", "/home/someone/.kube/config",
             "FORWARDMEASURE_RESOLVED_SELECTION", "{\"environment\":\"gcp-openworkflow-prod\"}",
             "FORWARDMEASURE_LOCAL_IMAGE_DIGESTS", "/elsewhere/record.json",
-            "FORWARDMEASURE_ENGINE", "kafka-streams");
+            "FORWARDMEASURE_ENGINE", "pekko-postgresql");
     Path kubeconfig = directory.resolve("state/kubeconfig");
     var environment =
         PlatformK3sDeployment.installerEnvironment(

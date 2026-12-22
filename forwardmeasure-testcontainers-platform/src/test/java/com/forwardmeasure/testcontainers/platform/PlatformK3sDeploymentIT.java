@@ -30,12 +30,12 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The whole platform installed into one K3s Testcontainer by the real installer, for one engine and
- * framework (-Dplatform.k3s.engine, -Dplatform.k3s.framework; Kafka Streams on Quarkus by default).
- * Starts Docker and a K3s node of 64 GiB (80 GiB for pekko-cassandra) and 16 CPUs, imports every
- * locally built image (./build.sh --skip-push first) and needs the four task-specific LLM provider
- * keys and FORWARDMEASURE_DOCKER_HUB_AUTH: it runs only with -Dplatform.k3s.it=true, on a machine
- * sized for it (forwardmeasure-platform docs/self-hosted-test-runners.md, "Run the Demo Journey in
- * K3s").
+ * framework (-Dplatform.k3s.engine, -Dplatform.k3s.framework; pekko-postgresql on Quarkus by
+ * default). Starts Docker and a K3s node of 64 GiB (80 GiB for pekko-cassandra) and 16 CPUs,
+ * imports every locally built image (./build.sh --skip-push first) and needs the four task-specific
+ * LLM provider keys and FORWARDMEASURE_DOCKER_HUB_AUTH: it runs only with -Dplatform.k3s.it=true,
+ * on a machine sized for it (forwardmeasure-platform docs/self-hosted-test-runners.md, "Run the
+ * Demo Journey in K3s").
  */
 class PlatformK3sDeploymentIT {
 
@@ -43,7 +43,7 @@ class PlatformK3sDeploymentIT {
   void theInstallerDeploysThePlatformItsGatewayAnswersAndItRecordsTheSelection() throws Exception {
     Path workspace =
         Path.of(System.getProperty("platform.k3s.workspace", "../..")).toAbsolutePath().normalize();
-    String engine = System.getProperty("platform.k3s.engine", "kafka-streams");
+    String engine = System.getProperty("platform.k3s.engine", "pekko-postgresql");
     String framework = System.getProperty("platform.k3s.framework", "quarkus");
     Path state = Files.createTempDirectory("platform-k3s-");
     var configuration = PlatformDeploymentConfiguration.k3s(workspace, engine, framework, state);
