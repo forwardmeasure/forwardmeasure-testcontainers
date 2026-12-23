@@ -30,7 +30,7 @@
     <packaging>pom</packaging>
     <name>ForwardMeasure Testcontainers :: Framework-neutral parent</name>
     <!--
-    Parent for framework-neutral modules: third-party versions come from forwardmeasure-platform-libraries-bom, at the lowest version any framework ships, because these modules are compiled once and run inside all three frameworks.
+    Parent for framework-neutral modules: third-party versions come from forwardmeasure-java-libraries-bom, at the lowest version any framework ships, because these modules are compiled once and run inside all three frameworks.
     A module declares which framework it belongs to only by choosing this parent; it never sets a
     version itself.
     -->
@@ -38,9 +38,9 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>com.forwardmeasure.platform</groupId>
-                <artifactId>forwardmeasure-platform-libraries-bom</artifactId>
-                <version>${forwardmeasure.platform.version}</version>
+                <groupId>com.forwardmeasure.build</groupId>
+                <artifactId>forwardmeasure-java-libraries-bom</artifactId>
+                <version>1.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
